@@ -1,0 +1,258 @@
+﻿@import 'tailwindcss';
+
+@theme {
+  --color-canvas: #f8fafc;
+  --color-ink: #0f172a;
+  --color-ink-soft: #334155;
+  --color-muted: #64748b;
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
+  --color-accent: #059669;
+  --color-accent-deep: #047857;
+  --color-accent-wash: #ecfdf5;
+  --color-warn: #b45309;
+  --color-warn-wash: #fffbeb;
+  --color-info: #0369a1;
+  --color-info-wash: #f0f9ff;
+  --color-danger: #b91c1c;
+
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Source Serif 4 Variable', Georgia, serif;
+
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+:root {
+  color: var(--color-ink);
+  background: var(--color-canvas);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@layer components {
+/* ---------- butonlar ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.5rem;
+  padding: 0 1rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    transform 140ms var(--ease-out-strong),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-sm {
+  height: 2rem;
+  padding: 0 0.75rem;
+  font-size: 0.8125rem;
+}
+.btn-primary {
+  background: var(--color-ink);
+  color: #fff;
+}
+.btn-accent {
+  background: var(--color-accent);
+  color: #fff;
+}
+.btn-secondary {
+  background: #fff;
+  color: var(--color-ink);
+  border-color: var(--color-line-strong);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--color-ink-soft);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover:not(:disabled) {
+    background: #1e293b;
+  }
+  .btn-accent:hover:not(:disabled) {
+    background: var(--color-accent-deep);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--color-ink);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: #f1f5f9;
+    color: var(--color-ink);
+  }
+}
+
+/* ---------- form ---------- */
+.field-label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-ink-soft);
+  margin-bottom: 0.375rem;
+}
+.field {
+  width: 100%;
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  background: #fff;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.9375rem;
+  color: var(--color-ink);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+textarea.field {
+  height: auto;
+  padding: 0.625rem 0.75rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+.field::placeholder {
+  color: #94a3b8;
+}
+.field:focus {
+  outline: none;
+  border-color: var(--color-ink);
+  box-shadow: 0 0 0 3px rgb(15 23 42 / 0.08);
+}
+.field[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+.field-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+}
+
+@layer components {
+/* ---------- teklif kağıdı ---------- */
+.paper {
+  background: #fff;
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+  box-shadow: 0 1px 0 rgb(15 23 42 / 0.03), 0 12px 32px -18px rgb(15 23 42 / 0.18);
+}
+
+}
+
+/* Onay mührü: ürünün tek "anı". Nadir görülür, bu yüzden biraz gösteriş serbest. */
+.stamp {
+  color: var(--color-accent);
+  border: 3px double var(--color-accent);
+  border-radius: 10px;
+  transform: rotate(-7deg);
+  mix-blend-mode: multiply;
+}
+.stamp[data-animate='true'] {
+  animation: stamp-in 420ms var(--ease-out-strong) both;
+}
+@keyframes stamp-in {
+  from {
+    opacity: 0;
+    transform: rotate(-7deg) scale(1.25);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-7deg) scale(1);
+  }
+}
+
+/* ---------- modal & toast ---------- */
+.overlay {
+  animation: fade-in 200ms ease both;
+}
+.dialog {
+  animation: dialog-in 220ms var(--ease-out-strong) both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+.toast {
+  transition: opacity 300ms ease, transform 300ms var(--ease-out-strong);
+}
+.toast[data-show='false'] {
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp[data-animate='true'],
+  .dialog {
+    animation: fade-in 200ms ease both;
+  }
+  .toast[data-show='false'] {
+    transform: none;
+  }
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ---------- yazdırma / PDF ---------- */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  :root,
+  body {
+    background: #fff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-reset {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+  .paper {
+    border: 0;
+    box-shadow: none;
+  }
+  .paper * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
