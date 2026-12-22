@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext.jsx';
-import { approveQuote, getPublicQuote, markViewed, requestRevision, STATUS } from '../lib/storage.js';
+import { approveQuote, getPublicQuote, markViewed, QuoteChangedError, requestRevision, STATUS } from '../lib/storage.js';
 import { calcTotals, formatDate, formatMoney, isExpired } from '../lib/quote.js';
 import QuotePaper from '../components/QuotePaper.jsx';
 import Modal from '../components/Modal.jsx';
@@ -78,7 +78,7 @@ export default function ClientQuote() {
 
   async function handleApprove(name) {
     try {
-      const q = await approveQuote(quote.id, name);
+      const q = await approveQuote(quote.id, name, quote.contentVersion);
       setDialog(null);
       setJustApproved(true);
       setQuote(q);
@@ -86,6 +86,12 @@ export default function ClientQuote() {
       requestAnimationFrame(() => paperRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }));
     } catch (err) {
       notify(err.message);
+      if (err instanceof QuoteChangedError) {
+        setDialog(null);
+        const fresh = await markViewed(quote.id).catch(() => null);
+        if (fresh) setQuote(fresh);
+        else window.location.reload();
+      }
     }
   }
 

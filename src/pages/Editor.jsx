@@ -201,10 +201,10 @@ export default function Editor() {
               {form.items.map((it, idx) => (
                 <li
                   key={it.id}
-                  className="grid grid-cols-[4.5rem_minmax(0,1fr)_5.5rem_auto] gap-2 rounded-md border border-line bg-canvas p-3 sm:grid-cols-[4.5rem_minmax(0,1fr)_5.5rem_7.5rem_auto]"
+                  className="grid grid-cols-[4rem_minmax(0,1fr)_3rem_auto] gap-2 rounded-md border border-line bg-canvas p-3"
                 >
                   <input
-                    className="field col-span-3 sm:col-span-4"
+                    className="field col-span-3"
                     value={it.description}
                     onChange={(e) => setItem(idx, 'description', e.target.value)}
                     placeholder="Örn. Ana sayfa tasarımı"
@@ -247,7 +247,7 @@ export default function Editor() {
                       aria-label={`Kalem ${idx + 1} birim fiyat`}
                     />
                   </label>
-                  <label className="text-xs text-muted">
+                  <label className="col-span-2 text-xs text-muted">
                     KDV
                     <select
                       className="field mt-1"
@@ -262,7 +262,7 @@ export default function Editor() {
                       ))}
                     </select>
                   </label>
-                  <p className="tabular col-span-4 self-end pb-2.5 text-right text-sm font-medium sm:col-span-2">
+                  <p className="tabular col-span-4 self-end pb-2.5 text-right text-sm font-medium">
                     {formatMoney(lineNet(it))}
                   </p>
                 </li>

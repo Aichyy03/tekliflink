@@ -8,6 +8,10 @@
 --  * Giriş yapmamış müşteri (anon) tabloya HİÇ doğrudan erişemez; yalnızca
 --    teklif id'sini (tahmin edilemez UUID) bilerek aşağıdaki 4 fonksiyonu çağırır:
 --    get_public_quote, mark_quote_viewed, approve_quote, request_quote_revision.
+--  * Sahip yalnızca teklif içeriğini güncelleyebilir. Durum, onay, görüntülenme ve
+--    revize alanları istemciden yazılamaz; yalnızca fonksiyonlar değiştirir.
+--  * Onay, müşterinin gördüğü içerik sürümüne (content_version) bağlıdır. İçerik
+--    değişirse eski onay düşer ve eski sürüm için gelen onay reddedilir.
 --  * Plan (free/pro) istemciden değiştirilemez; yalnızca SQL/servis anahtarıyla.
 --  * Ücretsiz plan 3 teklif sınırı ve teklif numarası veritabanında uygulanır.
 -- =====================================================================
@@ -49,6 +53,9 @@ create table if not exists public.quotes (
   revision_note  text not null default '' check (char_length(revision_note) <= 1000),
   revision_at    timestamptz
 );
+
+-- Önceki şemayla kurulmuş veritabanları için.
+alter table public.quotes add column if not exists content_version integer not null default 1;
 
 create index if not exists quotes_owner_updated_idx on public.quotes (owner_id, updated_at desc);
 
@@ -126,6 +133,7 @@ begin
   new.approved_by   := '';
   new.revision_note := '';
   new.revision_at   := null;
+  new.content_version := 1;
   return new;
 end;
 $$;
@@ -136,7 +144,9 @@ create trigger quotes_before_insert
   for each row execute function public.quotes_before_insert();
 
 -- ---------------------------------------------------------------------
--- Teklif güncellenirken: değişmez alanları koru, updated_at
+-- Teklif güncellenirken: değişmez alanları koru, updated_at.
+-- İçerik değiştiyse sürümü artır; onaylı teklif taslağa, görüntülenmiş teklif
+-- "gönderildi" durumuna döner.
 -- ---------------------------------------------------------------------
 create or replace function public.quotes_before_update()
 returns trigger
@@ -149,6 +159,22 @@ begin
   new.number     := old.number;
   new.created_at := old.created_at;
   new.updated_at := now();
+  new.content_version := old.content_version;
+
+  if (new.title, new.issuer_name, new.issuer_contact, new.client_name, new.valid_until, new.items, new.terms)
+     is distinct from
+     (old.title, old.issuer_name, old.issuer_contact, old.client_name, old.valid_until, old.items, old.terms)
+  then
+    new.content_version := old.content_version + 1;
+    new.viewed_at       := null;
+    if old.status = 'approved' then
+      new.status      := 'draft';
+      new.approved_at := null;
+      new.approved_by := '';
+    elsif old.status = 'viewed' then
+      new.status := 'sent';
+    end if;
+  end if;
   return new;
 end;
 $$;
@@ -195,6 +221,27 @@ create policy "quotes: sahibi siler" on public.quotes
 revoke all on public.quotes   from anon;
 revoke all on public.profiles from anon;
 
+-- Sahip yalnızca içerik sütunlarını güncelleyebilir (durum ve onay alanları hariç).
+revoke update on public.quotes from authenticated;
+grant update (title, issuer_name, issuer_contact, client_name, valid_until, items, terms)
+  on public.quotes to authenticated;
+
+-- ---------------------------------------------------------------------
+-- Sahip fonksiyonu: teklifi gönderildi olarak işaretle
+-- ---------------------------------------------------------------------
+create or replace function public.mark_quote_sent(p_id uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.quotes
+     set status = 'sent', sent_at = now()
+   where id = p_id
+     and owner_id = auth.uid()
+     and status in ('draft', 'revision');
+$$;
+
 -- ---------------------------------------------------------------------
 -- Müşteri (link) fonksiyonları — security definer, yalnızca id ile tek satır
 -- ---------------------------------------------------------------------
@@ -222,6 +269,7 @@ as $$
     'approved_by',    q.approved_by,
     'revision_note',  q.revision_note,
     'revision_at',    q.revision_at,
+    'content_version', q.content_version,
     'show_branding',  coalesce(p.plan, 'free') <> 'pro',
     'is_owner',       q.owner_id = auth.uid()
   )
@@ -247,7 +295,10 @@ begin
 end;
 $$;
 
-create or replace function public.approve_quote(p_id uuid, p_name text default '')
+-- Sürüm kontrolü olmayan eski imza kalırsa açık da kalır; kaldır.
+drop function if exists public.approve_quote(uuid, text);
+
+create or replace function public.approve_quote(p_id uuid, p_name text, p_version integer)
 returns jsonb
 language plpgsql
 security definer
@@ -260,10 +311,14 @@ begin
          approved_by = left(btrim(coalesce(p_name, '')), 120)
    where id = p_id
      and status <> 'approved'
+     and content_version = p_version
      and valid_until >= (now() at time zone 'Europe/Istanbul')::date
      and owner_id is distinct from auth.uid();
 
   if not found then
+    if exists (select 1 from public.quotes where id = p_id and content_version is distinct from p_version) then
+      raise exception 'QUOTE_CHANGED' using errcode = 'P0001';
+    end if;
     raise exception 'QUOTE_NOT_APPROVABLE' using errcode = 'P0001';
   end if;
   return public.get_public_quote(p_id);
@@ -314,13 +369,15 @@ revoke all on function public.quotes_before_insert()               from public, 
 revoke all on function public.quotes_before_update()               from public, anon, authenticated;
 revoke all on function public.get_public_quote(uuid)               from public;
 revoke all on function public.mark_quote_viewed(uuid)              from public;
-revoke all on function public.approve_quote(uuid, text)            from public;
+revoke all on function public.mark_quote_sent(uuid)                from public, anon;
+revoke all on function public.approve_quote(uuid, text, integer)   from public;
 revoke all on function public.request_quote_revision(uuid, text)   from public;
 revoke all on function public.request_pro()                        from public, anon;
 
 grant execute on function public.get_public_quote(uuid)             to anon, authenticated;
 grant execute on function public.mark_quote_viewed(uuid)            to anon, authenticated;
-grant execute on function public.approve_quote(uuid, text)          to anon, authenticated;
+grant execute on function public.mark_quote_sent(uuid)              to authenticated;
+grant execute on function public.approve_quote(uuid, text, integer) to anon, authenticated;
 grant execute on function public.request_quote_revision(uuid, text) to anon, authenticated;
 grant execute on function public.request_pro()                      to authenticated;
 

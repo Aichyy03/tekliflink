@@ -34,6 +34,13 @@ export class LimitReachedError extends Error {
   }
 }
 
+export class QuoteChangedError extends Error {
+  constructor() {
+    super('Teklif siz incelerken güncellendi. Lütfen yeni halini kontrol edip tekrar onaylayın.');
+    this.name = 'QuoteChangedError';
+  }
+}
+
 const SERVER_MESSAGES = {
   QUOTE_NOT_APPROVABLE: 'Bu teklif onaylanamıyor. Süresi dolmuş ya da zaten onaylanmış olabilir.',
   QUOTE_NOT_REVISABLE: 'Onaylanmış bir teklif için revize istenemez.',
@@ -44,6 +51,7 @@ const SERVER_MESSAGES = {
 function toError(error, fallback = 'İşlem tamamlanamadı. Lütfen tekrar deneyin.') {
   const msg = error?.message || '';
   if (msg.includes('LIMIT_REACHED')) return new LimitReachedError();
+  if (msg.includes('QUOTE_CHANGED')) return new QuoteChangedError();
   for (const [code, text] of Object.entries(SERVER_MESSAGES)) {
     if (msg.includes(code)) return new Error(text);
   }
@@ -112,6 +120,7 @@ function fromRow(r) {
     approvedBy: r.approved_by ?? '',
     revisionNote: r.revision_note ?? '',
     revisionAt: r.revision_at ?? null,
+    contentVersion: r.content_version,
     // Yalnızca müşteri (public) görünümünde sunucudan gelir:
     showBranding: r.show_branding ?? true,
     isOwner: r.is_owner ?? false,
@@ -160,16 +169,13 @@ export async function createQuote(input) {
   return fromRow(unwrap(await supabase.from('quotes').insert(sanitize(input)).select().single(), 'Teklif kaydedilemedi.'));
 }
 
-/** Onaylanmış bir teklif düzenlenirse onay düşer ve teklif taslağa döner. */
+/** Onaylanmış bir teklifin içeriği değişirse veritabanı onayı düşürür ve teklif taslağa döner. */
 export async function updateQuote(id, input) {
-  const current = await getQuote(id);
-  if (!current) throw new Error('Teklif bulunamadı.');
-  const changes = sanitize(input);
-  if (current.status === STATUS.APPROVED) {
-    Object.assign(changes, { status: STATUS.DRAFT, approved_at: null, approved_by: '' });
-  }
   return fromRow(
-    unwrap(await supabase.from('quotes').update(changes).eq('id', id).select().single(), 'Değişiklikler kaydedilemedi.'),
+    unwrap(
+      await supabase.from('quotes').update(sanitize(input)).eq('id', id).select().single(),
+      'Değişiklikler kaydedilemedi.',
+    ),
   );
 }
 
@@ -179,14 +185,7 @@ export async function deleteQuote(id) {
 
 /** Link kopyalandığında / paylaşıldığında çağrılır. */
 export async function markSent(id) {
-  unwrap(
-    await supabase
-      .from('quotes')
-      .update({ status: STATUS.SENT, sent_at: new Date().toISOString() })
-      .eq('id', id)
-      .in('status', [STATUS.DRAFT, STATUS.REVISION]),
-    'Durum güncellenemedi.',
-  );
+  unwrap(await supabase.rpc('mark_quote_sent', { p_id: id }), 'Durum güncellenemedi.');
   return getQuote(id);
 }
 
@@ -203,10 +202,11 @@ export async function markViewed(id) {
   return fromRow(unwrap(await supabase.rpc('mark_quote_viewed', { p_id: id }), 'Teklif yüklenemedi.'));
 }
 
-export async function approveQuote(id, approvedBy) {
+/** version: müşterinin ekranda gördüğü teklifin contentVersion değeri. */
+export async function approveQuote(id, approvedBy, version) {
   return fromRow(
     unwrap(
-      await supabase.rpc('approve_quote', { p_id: id, p_name: String(approvedBy || '').trim() }),
+      await supabase.rpc('approve_quote', { p_id: id, p_name: String(approvedBy || '').trim(), p_version: version }),
       'Teklif onaylanamadı.',
     ),
   );
