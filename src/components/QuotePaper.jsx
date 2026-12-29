@@ -103,10 +103,10 @@ export default function QuotePaper({ quote, showBranding = true, animateStamp = 
         </section>
       )}
 
-      {/* Onay mührü */}
+      {/* Onay mührü. Şart metni yoksa sağ altta toplamlar durur; mühür onları örtmesin diye sola geçer. */}
       {approved && (
         <div
-          className="stamp pointer-events-none mt-10 ml-auto w-fit px-5 py-3 text-center @xl:absolute @xl:right-12 @xl:bottom-14 @xl:mt-0"
+          className={`stamp pointer-events-none mt-10 ml-auto w-fit px-5 py-3 text-center @xl:absolute @xl:bottom-14 @xl:mt-0 ${quote.terms ? '@xl:right-12' : '@xl:left-12'}`}
           data-animate={animateStamp ? 'true' : 'false'}
           role="img"
           aria-label={`Onaylandı, ${formatDate(quote.approvedAt)}`}
