@@ -6,9 +6,9 @@ import { FREE_QUOTE_LIMIT, requestPro } from '../lib/storage.js';
 const FREE_FEATURES = [`${FREE_QUOTE_LIMIT} teklif`, 'Link ve WhatsApp ile paylaşım', 'Müşteri onayı ve revize notu'];
 const PRO_FEATURES = [
   'Sınırsız teklif',
-  'Kendi logonuz, TeklifLink imzası olmadan',
-  'Teklif açıldığında e-posta bildirimi',
-  'Tekrar kullanılabilir hizmet kalemleri',
+  'Tekliflerde "TeklifLink ile hazırlandı" yazısı olmadan',
+  'Link ve WhatsApp ile paylaşım',
+  'Müşteri onayı ve revize notu',
 ];
 
 export default function ProModal({ open, onClose, reason, usage, onRequested }) {
@@ -76,9 +76,7 @@ export default function ProModal({ open, onClose, reason, usage, onRequested }) 
         </section>
         <section className="rounded-lg border-2 border-accent p-4">
           <h3 className="font-medium">Pro</h3>
-          <p className="mt-1 text-2xl font-semibold tabular">
-            ₺149 <span className="text-sm font-normal text-muted">/ ay</span>
-          </p>
+          <p className="mt-1 text-2xl font-semibold">{isPro ? 'Etkin' : 'Fiyat için yazın'}</p>
           <ul className="mt-4 space-y-2 text-sm text-ink-soft">
             {PRO_FEATURES.map((f) => (
               <li key={f} className="flex gap-2">
@@ -97,9 +95,9 @@ export default function ProModal({ open, onClose, reason, usage, onRequested }) 
           ) : isPro ? (
             'Planınız hesabınıza tanımlı.'
           ) : requested ? (
-            'Talebiniz alındı. Online ödeme açıldığında size e-postayla haber vereceğiz.'
+            'Talebiniz alındı. Fiyat ve kurulum için size e-postayla döneceğiz.'
           ) : (
-            'Online ödeme çok yakında. Talep bırakın, Pro açıldığında ilk size haber verelim.'
+            'Talep bırakın, fiyat ve kurulum için size e-postayla dönelim.'
           )}
         </p>
         {isPro ? (
@@ -108,7 +106,7 @@ export default function ProModal({ open, onClose, reason, usage, onRequested }) 
           </button>
         ) : (
           <button type="button" className="btn btn-accent" onClick={request} disabled={busy || requested} data-autofocus>
-            {requested ? 'Talep alındı' : "Pro'ya geç"}
+            {requested ? 'Talep alındı' : 'Pro talep et'}
           </button>
         )}
       </div>

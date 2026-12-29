@@ -84,7 +84,7 @@ export function AppProvider({ children }) {
         onClose={() => setProOpen(false)}
         onRequested={async () => {
           await refreshUsage();
-          notify('Talebiniz alındı. Pro açıldığında size e-postayla haber vereceğiz.');
+          notify('Talebiniz alındı. Size e-postayla döneceğiz.');
         }}
       />
       <Toast message={toast.message} show={toast.show} />

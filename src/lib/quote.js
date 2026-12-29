@@ -1,6 +1,5 @@
 import { STATUS } from './storage.js';
-
-export const VAT_RATES = [0, 10, 20];
+import { DEFAULT_UNIT, DEFAULT_VAT_RATE } from './items.js';
 
 const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -33,6 +32,11 @@ const moneyFmt = new Intl.NumberFormat('tr-TR', {
 });
 
 export const formatMoney = (n) => moneyFmt.format(Number(n) || 0);
+
+const quantityFmt = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 3 });
+
+/** Örn. "12,5 m²". Birimi olmayan eski kalemler "adet" sayılır. */
+export const formatQuantity = (item) => `${quantityFmt.format(Number(item.quantity) || 0)} ${item.unit || DEFAULT_UNIT}`;
 
 export function formatDate(value, opts = { day: 'numeric', month: 'long', year: 'numeric' }) {
   if (!value) return '—';
@@ -76,7 +80,7 @@ export function whatsappUrl(quote) {
 }
 
 export function emptyItem() {
-  return { id: Math.random().toString(36).slice(2, 8), description: '', quantity: 1, unitPrice: 0, vatRate: 20 };
+  return { id: Math.random().toString(36).slice(2, 8), description: '', quantity: 1, unit: DEFAULT_UNIT, unitPrice: 0, vatRate: DEFAULT_VAT_RATE };
 }
 
 export function emptyQuote() {

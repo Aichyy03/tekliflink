@@ -11,6 +11,7 @@
  *  - Teklif numarası ve 3 teklif sınırı veritabanı tetikleyicisinde uygulanır.
  */
 import { supabase } from './supabase.js';
+import { DEFAULT_UNIT, DEFAULT_VAT_RATE, UNITS, VAT_RATES } from './items.js';
 
 export const FREE_QUOTE_LIMIT = 3;
 
@@ -92,8 +93,11 @@ function sanitize(input) {
       id: it.id || createId(6),
       description: String(it.description ?? '').trim(),
       quantity: Number(it.quantity) || 0,
+      // Varsayılan birim yazılmaz: yazılsaydı birimsiz eski bir teklif değişmeden kaydedildiğinde
+      // içeriği farklı sayılır ve onayı düşerdi.
+      ...(it.unit !== DEFAULT_UNIT && UNITS.includes(it.unit) ? { unit: it.unit } : {}),
       unitPrice: Number(it.unitPrice) || 0,
-      vatRate: [0, 10, 20].includes(Number(it.vatRate)) ? Number(it.vatRate) : 20,
+      vatRate: VAT_RATES.includes(Number(it.vatRate)) ? Number(it.vatRate) : DEFAULT_VAT_RATE,
     })),
     terms: String(input.terms ?? '').trim(),
   };

@@ -2,7 +2,8 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext.jsx';
 import { createQuote, getQuote, LimitReachedError, markSent, STATUS, updateQuote } from '../lib/storage.js';
-import { calcTotals, emptyItem, emptyQuote, formatMoney, lineNet, shareUrl, VAT_RATES } from '../lib/quote.js';
+import { calcTotals, emptyItem, emptyQuote, formatMoney, lineNet, shareUrl } from '../lib/quote.js';
+import { DEFAULT_UNIT, UNITS, VAT_RATES } from '../lib/items.js';
 import { copyText } from '../lib/clipboard.js';
 import QuotePaper from '../components/QuotePaper.jsx';
 import { ArrowLeftIcon, NoteIcon, PlusIcon, TrashIcon } from '../components/Icons.jsx';
@@ -201,10 +202,10 @@ export default function Editor() {
               {form.items.map((it, idx) => (
                 <li
                   key={it.id}
-                  className="grid grid-cols-[4rem_minmax(0,1fr)_3rem_auto] gap-2 rounded-md border border-line bg-canvas p-3"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-md border border-line bg-canvas p-3"
                 >
                   <input
-                    className="field col-span-3"
+                    className="field"
                     value={it.description}
                     onChange={(e) => setItem(idx, 'description', e.target.value)}
                     placeholder="Örn. Ana sayfa tasarımı"
@@ -221,48 +222,65 @@ export default function Editor() {
                   >
                     <TrashIcon />
                   </button>
-                  <label className="text-xs text-muted">
-                    Adet
-                    <input
-                      className="field field-num mt-1"
-                      type="number"
-                      inputMode="decimal"
-                      min="0"
-                      step="any"
-                      value={it.quantity}
-                      onChange={(e) => setItem(idx, 'quantity', e.target.value)}
-                      aria-label={`Kalem ${idx + 1} adet`}
-                    />
-                  </label>
-                  <label className="text-xs text-muted">
-                    Birim fiyat (₺)
-                    <input
-                      className="field field-num mt-1"
-                      type="number"
-                      inputMode="decimal"
-                      min="0"
-                      step="any"
-                      value={it.unitPrice}
-                      onChange={(e) => setItem(idx, 'unitPrice', e.target.value)}
-                      aria-label={`Kalem ${idx + 1} birim fiyat`}
-                    />
-                  </label>
-                  <label className="col-span-2 text-xs text-muted">
-                    KDV
-                    <select
-                      className="field mt-1"
-                      value={it.vatRate}
-                      onChange={(e) => setItem(idx, 'vatRate', Number(e.target.value))}
-                      aria-label={`Kalem ${idx + 1} KDV oranı`}
-                    >
-                      {VAT_RATES.map((r) => (
-                        <option key={r} value={r}>
-                          %{r}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <p className="tabular col-span-4 self-end pb-2.5 text-right text-sm font-medium">
+                  <div className="col-span-2 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+                    <label className="text-xs text-muted">
+                      Miktar
+                      <input
+                        className="field field-num mt-1"
+                        type="number"
+                        inputMode="decimal"
+                        min="0"
+                        step="any"
+                        value={it.quantity}
+                        onChange={(e) => setItem(idx, 'quantity', e.target.value)}
+                        aria-label={`Kalem ${idx + 1} miktar`}
+                      />
+                    </label>
+                    <label className="text-xs text-muted">
+                      Birim
+                      <select
+                        className="field mt-1"
+                        value={it.unit || DEFAULT_UNIT}
+                        onChange={(e) => setItem(idx, 'unit', e.target.value)}
+                        aria-label={`Kalem ${idx + 1} birim`}
+                      >
+                        {UNITS.map((u) => (
+                          <option key={u} value={u}>
+                            {u}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="text-xs text-muted">
+                      Birim fiyat (₺)
+                      <input
+                        className="field field-num mt-1"
+                        type="number"
+                        inputMode="decimal"
+                        min="0"
+                        step="any"
+                        value={it.unitPrice}
+                        onChange={(e) => setItem(idx, 'unitPrice', e.target.value)}
+                        aria-label={`Kalem ${idx + 1} birim fiyat`}
+                      />
+                    </label>
+                    <label className="text-xs text-muted">
+                      KDV
+                      <select
+                        className="field mt-1"
+                        value={it.vatRate}
+                        onChange={(e) => setItem(idx, 'vatRate', Number(e.target.value))}
+                        aria-label={`Kalem ${idx + 1} KDV oranı`}
+                      >
+                        {VAT_RATES.map((r) => (
+                          <option key={r} value={r}>
+                            %{r}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <p className="tabular col-span-2 text-right text-sm font-medium">
                     {formatMoney(lineNet(it))}
                   </p>
                 </li>
