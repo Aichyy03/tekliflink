@@ -1,4 +1,4 @@
-﻿import { calcTotals, formatDate, formatMoney, lineNet } from '../lib/quote.js';
+﻿import { calcTotals, formatDate, formatMoney, formatQuantity, lineNet } from '../lib/quote.js';
 
 /**
  * Müşterinin gördüğü teklif kağıdı. Editörde canlı önizleme, müşteri sayfasında
@@ -48,9 +48,9 @@ export default function QuotePaper({ quote, showBranding = true, animateStamp = 
 
       {/* Kalemler */}
       <section aria-label="Hizmet kalemleri">
-        <div className="hidden grid-cols-[1fr_4rem_7.5rem_3.5rem_8rem] gap-3 border-y border-line py-2 text-xs font-medium text-muted @xl:grid">
+        <div className="hidden grid-cols-[1fr_5.5rem_7.5rem_3.5rem_8rem] gap-3 border-y border-line py-2 text-xs font-medium text-muted @xl:grid">
           <span>Hizmet</span>
-          <span className="text-right">Adet</span>
+          <span className="text-right">Miktar</span>
           <span className="text-right">Birim fiyat</span>
           <span className="text-right">KDV</span>
           <span className="text-right">Tutar</span>
@@ -62,15 +62,15 @@ export default function QuotePaper({ quote, showBranding = true, animateStamp = 
             {items.map((it) => (
               <li
                 key={it.id}
-                className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-b border-line py-3 text-sm @xl:grid-cols-[1fr_4rem_7.5rem_3.5rem_8rem] @xl:items-baseline"
+                className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-b border-line py-3 text-sm @xl:grid-cols-[1fr_5.5rem_7.5rem_3.5rem_8rem] @xl:items-baseline"
               >
                 <span className="font-medium break-words">{it.description || 'Adsız kalem'}</span>
-                <span className="tabular hidden text-right @xl:block">{it.quantity}</span>
+                <span className="tabular hidden text-right @xl:block">{formatQuantity(it)}</span>
                 <span className="tabular hidden text-right @xl:block">{formatMoney(it.unitPrice)}</span>
                 <span className="tabular hidden text-right text-muted @xl:block">%{it.vatRate}</span>
                 <span className="tabular row-span-2 text-right font-medium @xl:row-span-1">{formatMoney(lineNet(it))}</span>
                 <span className="tabular text-xs text-muted @xl:hidden">
-                  {it.quantity} × {formatMoney(it.unitPrice)}, KDV %{it.vatRate}
+                  {formatQuantity(it)} × {formatMoney(it.unitPrice)}, KDV %{it.vatRate}
                 </span>
               </li>
             ))}

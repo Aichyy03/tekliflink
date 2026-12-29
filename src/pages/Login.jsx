@@ -16,7 +16,7 @@ const SAMPLE = {
   validUntil: todayISO(14),
   items: [
     { id: 'a', description: 'Arayüz tasarımı (8 sayfa)', quantity: 1, unitPrice: 24000, vatRate: 20 },
-    { id: 'b', description: 'Aylık bakım', quantity: 6, unitPrice: 1500, vatRate: 20 },
+    { id: 'b', description: 'Aylık bakım', quantity: 6, unit: 'ay', unitPrice: 1500, vatRate: 20 },
   ],
   terms: '',
   status: 'approved',
